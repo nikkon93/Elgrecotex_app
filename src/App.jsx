@@ -1148,6 +1148,27 @@ const SalesInvoices = ({ orders = [], customers = [], fabrics = [], dateRangeSta
   const [item, setItem] = useState({ fabricCode: '', rollId: '', meters: '', pricePerMeter: '' });
   
   const selectedFabric = fabrics.find(f => String(f.mainCode) === String(item.fabricCode));
+  // Build Roll ID options: filter by selected fabric if one is chosen, otherwise search ALL rolls
+  const rollOptions = (item.fabricCode && selectedFabric ? [selectedFabric] : fabrics).flatMap(f =>
+    (f.rolls || []).map(r => ({
+      value: r.rollId,
+      fabricCode: f.mainCode,
+      label: `${r.rollId} | ${f.mainCode} | ${r.subCode || '-'} | ${r.rollColor || '-'} | ${(parseFloat(r.meters) || 0).toFixed(2)}m (${r.location || 'Loc?'})`
+    }))
+  );
+
+  const handleRollSelect = (selectedRollId) => {
+    if (!selectedRollId) {
+      setItem({ ...item, rollId: '' });
+      return;
+    }
+    const matched = rollOptions.find(o => String(o.value) === String(selectedRollId));
+    setItem({
+      ...item,
+      rollId: selectedRollId,
+      fabricCode: matched ? matched.fabricCode : item.fabricCode
+    });
+  };
   const fileInputRef = React.useRef(null);
 
   if (viewInvoice) return <InvoiceViewer invoice={viewInvoice} type="Sales" customers={customers} onBack={() => setViewInvoice(null)} />;
@@ -1486,14 +1507,10 @@ const SalesInvoices = ({ orders = [], customers = [], fabrics = [], dateRangeSta
               <div className="flex-1">
                   <label className="text-[10px] font-bold text-blue-400 uppercase mb-1 block">Roll ID</label>
                   <SearchableSelect 
-                    options={(selectedFabric?.rolls || []).map(r => ({ 
-                      value: r.rollId, 
-                      label: `${r.subCode} | ${r.rollColor || '-'} | ${(parseFloat(r.meters)||0).toFixed(2)}m (${r.location || 'Loc?'})` 
-                    }))}
+                    options={rollOptions}
                     value={item.rollId}
-                    onChange={(val) => setItem({ ...item, rollId: val })}
-                    placeholder="Select Roll..."
-                    disabled={!item.fabricCode}
+                    onChange={handleRollSelect}
+                    placeholder="Type Roll ID digits..."
                   />
               </div>
 
